@@ -121,12 +121,12 @@ static bool isSignTest(ICmpInst::Predicate &Pred, const APInt &C) {
 Instruction *InstCombinerImpl::foldCmpLoadFromIndexedGlobal(
     LoadInst *LI, CmpPredicate Pred, Constant *RHSC, Instruction &CtxI,
     ConstantInt *AndCst) {
-  std::optional<ConstGlobalLoad> GlobalIter = ConstGlobalLoad::fromLoadInst(LI);
-  if (!GlobalIter)
+  std::optional<ConstGlobalLoad> GlobalLoad = ConstGlobalLoad::fromLoadInst(LI);
+  if (!GlobalLoad)
     return nullptr;
 
   // Don't blow up on huge arrays.
-  const uint64_t ArrayElementCount = GlobalIter->elementCount();
+  const uint64_t ArrayElementCount = GlobalLoad->elementCount();
   if (ArrayElementCount > CLOpts.maxarray_size)
     return nullptr;
 
@@ -160,7 +160,7 @@ Instruction *InstCombinerImpl::foldCmpLoadFromIndexedGlobal(
 
   // Scan the array and see if one of our patterns matches.
   for (uint64_t i = 0; i < ArrayElementCount; i += 1) {
-    Constant *Elt = GlobalIter->elementAt(i);
+    Constant *Elt = GlobalLoad->elementAt(i);
     if (!Elt)
       return nullptr;
 
@@ -251,7 +251,7 @@ Instruction *InstCombinerImpl::foldCmpLoadFromIndexedGlobal(
   // If the comparison is only true for one or two elements, emit direct
   // comparisons.
   if (SecondTrueElement != Overdefined) {
-    Value *Idx = GlobalIter->buildCanonicalIndex(Builder);
+    Value *Idx = GlobalLoad->buildCanonicalIndex(Builder);
     // None true -> false.
     if (FirstTrueElement == Undefined)
       return replaceInstUsesWith(CtxI, Builder.getFalse());
@@ -272,7 +272,7 @@ Instruction *InstCombinerImpl::foldCmpLoadFromIndexedGlobal(
   // If the comparison is only false for one or two elements, emit direct
   // comparisons.
   if (SecondFalseElement != Overdefined) {
-    Value *Idx = GlobalIter->buildCanonicalIndex(Builder);
+    Value *Idx = GlobalLoad->buildCanonicalIndex(Builder);
     // None false -> true.
     if (FirstFalseElement == Undefined)
       return replaceInstUsesWith(CtxI, Builder.getTrue());
@@ -295,7 +295,7 @@ Instruction *InstCombinerImpl::foldCmpLoadFromIndexedGlobal(
   // where it is true, emit the range check.
   if (TrueRangeEnd != Overdefined) {
     assert(TrueRangeEnd != FirstTrueElement && "Should emit single compare");
-    Value *Idx = GlobalIter->buildCanonicalIndex(Builder);
+    Value *Idx = GlobalLoad->buildCanonicalIndex(Builder);
 
     // Generate (i-FirstTrue) <u (TrueRangeEnd-FirstTrue+1).
     if (FirstTrueElement) {
@@ -311,7 +311,7 @@ Instruction *InstCombinerImpl::foldCmpLoadFromIndexedGlobal(
   // False range check.
   if (FalseRangeEnd != Overdefined) {
     assert(FalseRangeEnd != FirstFalseElement && "Should emit single compare");
-    Value *Idx = GlobalIter->buildCanonicalIndex(Builder);
+    Value *Idx = GlobalLoad->buildCanonicalIndex(Builder);
     // Generate (i-FirstFalse) >u (FalseRangeEnd-FirstFalse).
     if (FirstFalseElement) {
       Value *Offs = ConstantInt::getSigned(Idx->getType(), -FirstFalseElement);
@@ -330,12 +330,12 @@ Instruction *InstCombinerImpl::foldCmpLoadFromIndexedGlobal(
     // Look for an appropriate type:
     // - The type of Idx if the magic fits
     // - The smallest fitting legal type
-    Type *Ty = GlobalIter->getIndex()->getType();
+    Type *Ty = GlobalLoad->getIndex()->getType();
     if (ArrayElementCount > Ty->getIntegerBitWidth())
       Ty = DL.getSmallestLegalIntType(RHSC->getContext(), ArrayElementCount);
 
     if (Ty) {
-      Value *Idx = GlobalIter->buildCanonicalIndex(Builder);
+      Value *Idx = GlobalLoad->buildCanonicalIndex(Builder);
       Value *V = Builder.CreateIntCast(Idx, Ty, false);
       V = Builder.CreateLShr(ConstantInt::get(Ty, MagicBitvector), V);
       V = Builder.CreateAnd(ConstantInt::get(Ty, 1), V);
