@@ -1106,8 +1106,8 @@ std::optional<ConstGlobalLoad> ConstGlobalLoad::fromLoadInst(LoadInst *LI) {
   //   enumeration over ArrayElementCount is valid so long as the stride is
   //   positive.
   // - Without nusw or nuw: `Idx * Stride` is computed modulo 2^N (see
-  //   getIndex), and the masking in getIndex is only exact when the stride is
-  //   a power of two.
+  //   getIndex), and the masking in buildCanonicalIndex is only exact when the
+  //   stride is a power of two.
   bool StrideIsValid =
       Expr.Flags.hasNoUnsignedWrap() ||
       (Expr.Flags.hasNoUnsignedSignedWrap() ? !Stride.isNegative()
