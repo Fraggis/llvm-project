@@ -250,9 +250,9 @@ LLVM_ABI LinearExpression decomposeLinearExpression(const DataLayout &DL,
 /// than the stride, so the global is always accessed with 0 as the first valid
 /// index.
 ///
-/// Canonicalization shifts and masks the index values to handle wrapping. In
-/// analyses the `elementAt` method takes canonical indices, instead of index
-/// values that may wrap around to access the global.
+/// Canonicalization shifts and masks the index values to handle wrapping.
+/// `elementAt` takes canonical indices, instead of index values that may wrap
+/// around to access the global.
 class ConstGlobalLoad {
   LinearExpression Expr;
   uint64_t ElementCount;
