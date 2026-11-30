@@ -241,11 +241,17 @@ LLVM_ABI LinearExpression decomposeLinearExpression(const DataLayout &DL,
                                                     Value *Ptr);
 
 /// A helper to analyze a load instruction that loads from a constant global.
-/// Provides an API to access the elements of the global.
+/// Provides API that allows canonicalizing the indices in generated code to
+/// allow comparing indexes with known indices, and to access the global
+/// elements with canonical index values in compile time.
 ///
 /// Currently the analysis requires constant offset to the global to be less
 /// than the stride, so the global is always accessed with 0 as the first valid
 /// index.
+///
+/// Canonicalization shifts and masks the index values to handle wrapping. In
+/// analyses the `elementAt` method takes canonical indices, instead of index
+/// values that wrap around.
 class ConstGlobalLoad {
   const DataLayout &DL;
   LinearExpression Expr;
@@ -263,11 +269,11 @@ public:
   /// constant global.
   LLVM_ABI static std::optional<ConstGlobalLoad> fromLoadInst(LoadInst *LI);
 
-  /// Get the element of the global that the load instruction reads when its
-  /// linear expression's index value is the given value.
+  /// Get the element of the global that the load instruction reads for the
+  /// given canonical index.
   ///
-  /// Currently the first index value is always 0, so the global can be iterated
-  /// with indices from 0 to `elementCount`.
+  /// Currently the first index value is always 0, so the global can be
+  /// iterated with indices from 0 to `elementCount`.
   ///
   /// This uses `ConstantFoldLoadFromConst` and returns null under the same
   /// circumstances that `ConstantLoadFromConst` returns null. (e.g. when the
@@ -276,20 +282,31 @@ public:
 
   /// Number of elements that can be read from the global.
   ///
-  /// Currently the first element always has index 0, so the valid index range
-  /// is `[0, elementCount())`.
+  /// Currently the first element always has index 0, so the valid canonical
+  /// index range is `[0, elementCount())`.
   uint64_t elementCount() const { return ElementCount; }
 
-  /// Get the index value of the linear expression that can be compared against
-  /// known index values. E.g. if `elementAt(5)` returns a constant, then the
-  /// load instruction, when the returned value here is '5' reads the same
-  /// constant.
-  LLVM_ABI Value *buildIndex(IRBuilderBase &Builder) const;
+  /// Build the canonicalized index that will index the global without
+  /// wrapping.
+  ///
+  /// When the offset calculations do not wrap, this returns the original index
+  /// value as-is.
+  ///
+  /// Otherwise this shifts and masks the index value as necessary to convert
+  /// it into canonical index.
+  ///
+  /// After canonicalization, the index values can be compared against known
+  /// index values of global elements.
+  ///
+  /// When you don't need to compare canonical indices and just want to index
+  /// the table, `getIndex` can be used to get original index value.
+  LLVM_ABI Value *buildCanonicalIndex(IRBuilderBase &Builder) const;
 
-  /// Returns the type of the index returned by `buildIndex`.
-  /// This does not build the index, so it can be used to check the type without
-  /// generating the masking instructions for the index.
-  Type *getIndexType() const { return Expr.Index->getType(); }
+  /// Returns the index value of the linear expression that indexes the global.
+  ///
+  /// This can't be used to compare known canonical index values with runtime
+  /// values of the index, use `buildIndex` for that.
+  Value *getIndex() const { return Expr.Index; }
 };
 }
 
