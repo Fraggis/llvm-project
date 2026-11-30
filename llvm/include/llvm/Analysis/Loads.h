@@ -297,7 +297,7 @@ public:
   /// Returns the index value of the linear expression that indexes the global.
   ///
   /// This can't be used to compare known canonical index values with runtime
-  /// values of the index, use `buildIndex` for that.
+  /// values of the index, use `buildCanonicalIndex` for that.
   Value *getIndex() const { return Expr.Index; }
 };
 }
