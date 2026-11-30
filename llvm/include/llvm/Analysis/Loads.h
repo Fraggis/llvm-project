@@ -240,7 +240,8 @@ struct LinearExpression {
 LLVM_ABI LinearExpression decomposeLinearExpression(const DataLayout &DL,
                                                     Value *Ptr);
 
-/// A helper to analyze a load instruction that loads from a constant global.
+/// A helper to analyze a load from a constant global.
+///
 /// Provides API that allows canonicalizing the indices in generated code to
 /// allow comparing indexes with known indices, and to access the global
 /// elements with canonical index values in compile time.
@@ -251,7 +252,7 @@ LLVM_ABI LinearExpression decomposeLinearExpression(const DataLayout &DL,
 ///
 /// Canonicalization shifts and masks the index values to handle wrapping. In
 /// analyses the `elementAt` method takes canonical indices, instead of index
-/// values that wrap around.
+/// values that may wrap around to access the global.
 class ConstGlobalLoad {
   const DataLayout &DL;
   LinearExpression Expr;
@@ -276,8 +277,8 @@ public:
   /// iterated with indices from 0 to `elementCount()`.
   ///
   /// This uses `ConstantFoldLoadFromConst` and returns null under the same
-  /// circumstances that `ConstantLoadFromConst` returns null. (e.g. when the
-  /// value being loaded cannot be reinterpreted as the load type)
+  /// circumstances that `ConstantFoldLoadFromConst` returns null. (e.g. when
+  /// the value being loaded cannot be reinterpreted as the load type)
   LLVM_ABI Constant *elementAt(uint64_t Idx) const;
 
   /// Number of elements that can be read from the global.
