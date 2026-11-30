@@ -257,13 +257,11 @@ class ConstGlobalLoad {
   const DataLayout &DL;
   LinearExpression Expr;
   uint64_t ElementCount;
-  GlobalVariable *GV;
   Type *EltTy;
 
   ConstGlobalLoad(const DataLayout &DL, LinearExpression Expr,
                   uint64_t ArrayElementCount, GlobalVariable *GV, Type *EltTy)
-      : DL(DL), Expr(Expr), ElementCount(ArrayElementCount), GV(GV),
-        EltTy(EltTy) {}
+      : DL(DL), Expr(Expr), ElementCount(ArrayElementCount), EltTy(EltTy) {}
 
 public:
   /// Analyze a load instruction to a linear expression that loads from a
