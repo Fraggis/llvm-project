@@ -1071,11 +1071,15 @@ LinearExpression llvm::decomposeLinearExpression(const DataLayout &DL,
 }
 
 std::optional<ConstGlobalLoad> ConstGlobalLoad::fromLoadInst(LoadInst *LI) {
+  if (LI->isVolatile())
+    return std::nullopt;
+
   const DataLayout &DL = LI->getDataLayout();
-  Value *Ptr = LI->getPointerOperand();
-  auto *GV = dyn_cast<GlobalVariable>(getUnderlyingObject(Ptr));
-  if (LI->isVolatile() || !GV || !GV->isConstant() ||
-      !GV->hasDefinitiveInitializer())
+  LinearExpression Expr =
+      decomposeLinearExpression(DL, LI->getPointerOperand());
+
+  auto *GV = dyn_cast<GlobalVariable>(Expr.BasePtr);
+  if (!GV || !GV->isConstant() || !GV->hasDefinitiveInitializer())
     return std::nullopt;
 
   Type *EltTy = LI->getType();
@@ -1083,7 +1087,6 @@ std::optional<ConstGlobalLoad> ConstGlobalLoad::fromLoadInst(LoadInst *LI) {
   if (EltSize.isScalable())
     return std::nullopt;
 
-  LinearExpression Expr = decomposeLinearExpression(DL, Ptr);
   if (!Expr.Index || Expr.BasePtr != GV || Expr.Offset.getBitWidth() > 64)
     return std::nullopt;
 
