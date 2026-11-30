@@ -245,7 +245,7 @@ LLVM_ABI LinearExpression decomposeLinearExpression(const DataLayout &DL,
 /// allow comparing indexes with known indices, and to access the global
 /// elements with canonical index values in compile time.
 ///
-/// Currently the analysis requires constant offset to the global to be less
+/// Currently the analysis requires constant offsets to the global to be less
 /// than the stride, so the global is always accessed with 0 as the first valid
 /// index.
 ///
@@ -273,7 +273,7 @@ public:
   /// given canonical index.
   ///
   /// Currently the first index value is always 0, so the global can be
-  /// iterated with indices from 0 to `elementCount`.
+  /// iterated with indices from 0 to `elementCount()`.
   ///
   /// This uses `ConstantFoldLoadFromConst` and returns null under the same
   /// circumstances that `ConstantLoadFromConst` returns null. (e.g. when the
