@@ -254,14 +254,13 @@ LLVM_ABI LinearExpression decomposeLinearExpression(const DataLayout &DL,
 /// analyses the `elementAt` method takes canonical indices, instead of index
 /// values that may wrap around to access the global.
 class ConstGlobalLoad {
-  const DataLayout &DL;
   LinearExpression Expr;
   uint64_t ElementCount;
   Type *EltTy;
 
   ConstGlobalLoad(const DataLayout &DL, LinearExpression Expr,
                   uint64_t ArrayElementCount, GlobalVariable *GV, Type *EltTy)
-      : DL(DL), Expr(Expr), ElementCount(ArrayElementCount), EltTy(EltTy) {}
+      : Expr(Expr), ElementCount(ArrayElementCount), EltTy(EltTy) {}
 
 public:
   /// Analyze a load instruction to a linear expression that loads from a

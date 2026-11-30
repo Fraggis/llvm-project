@@ -1125,8 +1125,9 @@ std::optional<ConstGlobalLoad> ConstGlobalLoad::fromLoadInst(LoadInst *LI) {
 Constant *ConstGlobalLoad::elementAt(uint64_t Idx) const {
   assert(Idx < ElementCount);
   APInt Offset = Expr.Offset + (Expr.Scale * Idx);
-  return ConstantFoldLoadFromConst(
-      cast<GlobalVariable>(Expr.BasePtr)->getInitializer(), EltTy, Offset, DL);
+  GlobalVariable *GV = cast<GlobalVariable>(Expr.BasePtr);
+  return ConstantFoldLoadFromConst(GV->getInitializer(), EltTy, Offset,
+                                   GV->getDataLayout());
 }
 
 Value *ConstGlobalLoad::buildCanonicalIndex(IRBuilderBase &Builder) const {
