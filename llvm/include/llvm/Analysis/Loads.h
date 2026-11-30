@@ -270,18 +270,12 @@ public:
   /// Get the element of the global that the load instruction reads for the
   /// given canonical index.
   ///
-  /// Currently the first index value is always 0, so the global can be
-  /// iterated with indices from 0 to `elementCount()`.
-  ///
   /// This uses `ConstantFoldLoadFromConst` and returns null under the same
   /// circumstances that `ConstantFoldLoadFromConst` returns null. (e.g. when
   /// the value being loaded cannot be reinterpreted as the load type)
   LLVM_ABI Constant *elementAt(uint64_t Idx) const;
 
   /// Number of elements that can be read from the global.
-  ///
-  /// Currently the first element always has index 0, so the valid canonical
-  /// index range is `[0, elementCount())`.
   uint64_t elementCount() const { return ElementCount; }
 
   /// Build the canonicalized index that will index the global without
